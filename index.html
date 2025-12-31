@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Favorite Soul 🌷</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;400;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --midnight: #1a0b2e;
+            --pink-neon: #ff2d75;
+            --gold-neon: #ffd700;
+            --cyan-neon: #00f2ff;
+            --tree-green: #22c55e;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .font-magical { font-family: 'Playfair Display', serif; }
+        .font-handwriting { font-family: 'Dancing Script', cursive; }
+
+        /* PHASE 1: Timer Lock Overlay */
+        #lock-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: background 1s ease;
+        }
+
+        /* PHASE 2: Golden Link Overlay */
+        #entry-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 11000; /* Above everything */
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+        }
+
+        .golden-link {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 8vw, 4rem);
+            color: #ffd700;
+            text-transform: uppercase;
+            letter-spacing: 0.5em;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 0 40px rgba(255, 215, 0, 0.4);
+            cursor: pointer;
+            transition: all 0.5s ease;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .golden-link:hover {
+            color: #fff;
+            text-shadow: 0 0 30px #ffd700, 0 0 60px #ffd700;
+            transform: scale(1.05);
+        }
+
+        /* Magic Dust Cursor */
+        .cursor-dot {
+            width: 6px;
+            height: 6px;
+            background: #fff;
+            box-shadow: 0 0 15px var(--pink-neon), 0 0 30px var(--pink-neon);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 15000;
+        }
+
+        /* The Tree Canvas Area */
+        #magic-tree-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 400px; /* Adjusted height to ensure text visibility */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #tree-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Content Aesthetics */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .polaroid-frame {
+            background: #fff;
+            padding: 10px 10px 35px 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            transform: rotate(var(--r));
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        .polaroid-frame:hover {
+            transform: scale(1.1) rotate(0deg) translateY(-15px) !important;
+            z-index: 100;
+        }
+
+        .polaroid-frame img {
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .scene {
+            position: absolute;
+            inset: 0;
+            display: none;
+            opacity: 0;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .scene.active { display: flex; opacity: 1; }
+
+        .timer-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 0 15px rgba(255, 45, 117, 0.2);
+        }
+
+        #fireworks-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9500; 
+        }
+
+        /* Tulip Garden */
+        #garden-container {
+            position: absolute;
+            inset: 0;
+            cursor: crosshair;
+        }
+
+        .growing-tulip {
+            position: absolute;
+            transform-origin: bottom center;
+            pointer-events: none;
+            filter: drop-shadow(0 0 10px rgba(255, 45, 117, 0.5));
+        }
+
+        /* Wish Jar styles */
+        #wish-jar {
+            width: 220px;
+            height: 280px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-radius: 40px 40px 80px 80px;
+            position: relative;
+            background: rgba(255, 255, 255, 0.03);
+            box-shadow: inset 0 0 30px rgba(0, 242, 255, 0.1), 0 0 20px rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .wish-bubble {
+            position: absolute;
+            padding: 5px 12px;
+            background: rgba(255, 45, 117, 0.4);
+            border-radius: 20px;
+            font-size: 11px;
+            color: white;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 0 10px rgba(255, 45, 117, 0.3);
+        }
+
+        #whatsapp-unlock {
+            display: none;
+            opacity: 0;
+            margin-top: 10px;
+            animation: glow 2s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 10px #25D366; }
+            to { box-shadow: 0 0 25px #25D366; }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- PHASE 1: FULLSCREEN LOCK -->
+    <div id="lock-overlay">
+        <h1 id="lock-title" class="font-magical text-3xl md:text-5xl mb-8 tracking-[0.2em] text-pink-300">PREPARING YOUR MAGIC...</h1>
+        <div class="flex gap-4 md:gap-6 justify-center" id="lock-timer-container">
+            <div class="timer-box w-20 h-28 md:w-24 md:h-32 rounded-2xl flex flex-col items-center justify-center border-pink-500/30 border">
+                <span id="lock-hours" class="text-4xl md:text-5xl font-bold text-pink-500">00</span>
+                <span class="text-[10px] uppercase mt-1 tracking-widest opacity-50">Hours</span>
+            </div>
+            <div class="timer-box w-20 h-28 md:w-24 md:h-32 rounded-2xl flex flex-col items-center justify-center border-pink-500/30 border">
+                <span id="lock-mins" class="text-4xl md:text-5xl font-bold text-pink-500">00</span>
+                <span class="text-[10px] uppercase mt-1 tracking-widest opacity-50">Minutes</span>
+            </div>
+            <div class="timer-box w-20 h-28 md:w-24 md:h-32 rounded-2xl flex flex-col items-center justify-center border-pink-500/30 border">
+                <span id="lock-secs" class="text-4xl md:text-5xl font-bold text-pink-500">00</span>
+                <span class="text-[10px] uppercase mt-1 tracking-widest opacity-50">Seconds</span>
+            </div>
+        </div>
+        <p id="lock-caption" class="font-handwriting text-xl text-white/40 mt-10">Hold your breath...</p>
+    </div>
+
+    <!-- PHASE 2: GOLDEN ENTRY LINK -->
+    <div id="entry-screen">
+        <a href="#" onclick="enterOurWorld(event)" class="golden-link">Happy New Year </a>
+        <p class="font-handwriting text-white/20 text-xl mt-8">Enter our World ,Click to reveal the miracle</p>
+    </div>
+
+    <div class="cursor-dot" id="cursor"></div>
+
+    <!-- Starry Background -->
+    <div class="fixed inset-0 pointer-events-none opacity-30" id="stars-container"></div>
+    <canvas id="fireworks-canvas"></canvas>
+
+    <!-- PHASE 3: MAIN WEBSITE CONTENT -->
+    <div id="main-wrapper" class="opacity-0 pointer-events-none relative z-10 h-screen w-full flex flex-col">
+        
+        <!-- Navigation -->
+        <nav class="p-6 flex justify-center gap-4 md:gap-6 text-[9px] tracking-[0.4em] uppercase font-bold opacity-50 z-50">
+            <button onclick="changeScene(0)" class="nav-item hover:text-pink-400 transition">Intro</button>
+            <button onclick="changeScene(1)" class="nav-item hover:text-pink-400 transition">Archive</button>
+            <button onclick="changeScene(2)" class="nav-item hover:text-pink-400 transition">Garden</button>
+            <button onclick="changeScene(3)" class="nav-item hover:text-pink-400 transition">Wishes</button>
+            <button onclick="changeScene(4)" class="nav-item hover:text-pink-400 transition">Final</button>
+        </nav>
+
+        <!-- Scene 0: The Magical Tree -->
+        <div id="scene-0" class="scene active">
+            <div id="magic-tree-container">
+                <canvas id="tree-canvas"></canvas>
+            </div>
+            <h1 class="font-magical text-4xl md:text-6xl mb-2 text-center tracking-wide drop-shadow-[0_0_15px_rgba(255,45,117,0.5)]">Merry Christmas</h1>
+            <p class="font-handwriting text-xl text-pink-300 opacity-70">A Lil Suprise For my Lil Kitty its Delayed Merry Christmas But a Beautiful one for my Sweet Heart</p>
+        </div>
+
+        <!-- Scene 1: Scrapbook -->
+        <div id="scene-1" class="scene px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-5xl">
+                <div class="polaroid-frame" style="--r: -4deg">
+                    <img src="Snapchat-1927228637.jpg">
+                    <p class="font-handwriting text-gray-800 text-center mt-3 text-sm">Where it started</p>
+                </div>
+                <div class="polaroid-frame" style="--r: 2deg">
+                    <img src="IMG_20251202_224938.jpg">
+                    <p class="font-handwriting text-gray-800 text-center mt-3 text-sm">The Smile</p>
+                </div>
+                <div class="polaroid-frame" style="--r: -3deg">
+                    <img src="Snapchat-2043078758.jpg">
+                    <p class="font-handwriting text-gray-800 text-center mt-3 text-sm">Pure Joy</p>
+                </div>
+                <div class="polaroid-frame" style="--r: 4deg">
+                    <img src="IMG-20250927-WA0091.jpg">
+                    <p class="font-handwriting text-gray-800 text-center mt-3 text-sm">Forever</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scene 2: Garden -->
+        <div id="scene-2" class="scene">
+            <div id="garden-container"></div>
+            <div class="pointer-events-none text-center">
+                <h2 class="font-magical text-3xl md:text-5xl mb-4">Your Secret Garden</h2>
+                <p class="font-handwriting text-2xl text-pink-300 opacity-60">Tap anywhere to grow a tulip for every reason I love you...</p>
+            </div>
+        </div>
+
+        <!-- Scene 3: Wishes & Countdown -->
+        <div id="scene-3" class="scene">
+            <div class="flex flex-col items-center">
+                <p class="text-white/60 text-xs mb-4 uppercase tracking-widest font-bold text-center">Make minimum 3 wishes to your Snowman ☃️</p>
+                <div id="wish-jar"></div>
+                <div class="flex flex-col items-center gap-4 mb-8 z-50">
+                    <div class="flex gap-2">
+                        <input type="text" id="wish-input" placeholder="Type a wish..." class="bg-white/10 border border-white/20 rounded-full px-4 py-2 text-sm outline-none focus:border-pink-500 transition w-48 text-white">
+                        <button onclick="addWish()" class="bg-pink-600 hover:bg-pink-500 text-white rounded-full px-4 py-2 text-xs font-bold transition">Seal It ✨</button>
+                    </div>
+                    <button id="whatsapp-unlock" onclick="sendWishesToWhatsapp()" class="bg-[#25D366] hover:bg-[#1ebe57] text-white rounded-full px-6 py-2 text-xs font-bold transition flex items-center gap-2 shadow-lg">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.587-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.513-2.961-2.628-.086-.115-.718-.954-.718-1.817 0-.863.454-1.287.614-1.463.161-.176.352-.221.469-.221.117 0 .235 0 .337.005.107.005.252-.041.396.301.144.347.491 1.201.536 1.292.045.09.075.194.015.311-.06.117-.09.194-.18.298-.09.103-.188.232-.27.311-.097.094-.198.196-.085.39.113.194.502.827 1.077 1.338.741.66 1.365.864 1.559.96.194.097.307.081.42-.049.113-.13.486-.566.615-.758.13-.192.259-.161.439-.094.18.067 1.14.538 1.338.636.198.098.33.147.378.229.048.082.048.475-.096.879zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.435 5.176L2 22l5.016-1.315C8.423 21.517 10.156 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18c-1.634 0-3.161-.462-4.46-1.258l-.32-.196-2.963.777.792-2.893-.215-.342A7.954 7.954 0 0 1 4 12c0-4.411 3.589-8 8-8s8 3.589 8 8-3.589 8-8 8z"/></svg>
+                        Send wishes to me
+                    </button>
+                </div>
+
+                <!-- 2026 Timer UI -->
+                <div class="flex gap-4 md:gap-6 flex-wrap justify-center mb-6">
+                    <div class="timer-box w-16 h-20 md:w-20 md:h-24 rounded-xl flex flex-col items-center justify-center">
+                        <span id="days" class="text-xl md:text-2xl font-bold text-green-400">00</span>
+                        <span class="text-[6px] uppercase opacity-40 mt-1">Days</span>
+                    </div>
+                    <div class="timer-box w-16 h-20 md:w-20 md:h-24 rounded-xl flex flex-col items-center justify-center">
+                        <span id="hours" class="text-xl md:text-2xl font-bold text-green-400">00</span>
+                        <span class="text-[6px] uppercase opacity-40 mt-1">Hours</span>
+                    </div>
+                    <div class="timer-box w-16 h-20 md:w-20 md:h-24 rounded-xl flex flex-col items-center justify-center">
+                        <span id="mins" class="text-xl md:text-2xl font-bold text-green-400">00</span>
+                        <span class="text-[6px] uppercase opacity-40 mt-1">Mins</span>
+                    </div>
+                    <div class="timer-box w-16 h-20 md:w-20 md:h-24 rounded-xl flex flex-col items-center justify-center">
+                        <span id="secs" class="text-xl md:text-2xl font-bold text-green-400">00</span>
+                        <span class="text-[6px] uppercase opacity-40 mt-1">Secs</span>
+                    </div>
+                </div>
+                <p class="text-green-300 italic opacity-60 text-xs text-center">A wish for every second we wait... 🐧</p>
+            </div>
+        </div>
+
+        <!-- Scene 4: Letter -->
+        <div id="scene-4" class="scene">
+            <div class="glass-card max-w-xl w-full p-10 md:p-14 rounded-[3rem] border border-white/10 shadow-2xl mx-4">
+                <h4 class="font-magical text-3xl mb-6 text-pink-300">To My Dearest,</h4>
+                <div class="space-y-4 text-sm md:text-base leading-relaxed text-pink-100/70">
+                  <p>As we stand on the threshold of 2026, I want you to know that you are the greatest miracle I’ve ever found. 🌷 Meeting you made 2025 the most beautiful chapter of my life, and every second spent with you feels like living in a dream. You are the sparkle in my stars and the magic in my world. ✨ I promise to hold your hand through every sunset and every sunrise. Thank you for being my peace, my joy, and my home. Let’s make this new year ours forever. I love you beyond words! 🐧❤️💖🌟</p>
+                    <p>They say Christmas is about magic, but I found mine in you. 2025 was beautiful because you were in it.</p>
+                    <p>I can't wait for 2026. Always yours, today and forever.</p>
+                </div>
+                <div class="mt-10 pt-6 border-t border-white/10 flex justify-between items-end">
+                    <p class="font-handwriting text-2xl text-pink-300">[Your Kitten] ❤️</p>
+                    <div class="text-3xl grayscale opacity-40">🐧</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Controls -->
+        <div class="mt-auto p-10 flex justify-between items-center w-full max-w-6xl mx-auto z-50">
+            <button onclick="navPage(-1)" class="p-4 rounded-full glass-card hover:bg-white/10 transition">←</button>
+            <div id="scene-dots" class="flex gap-3">
+                <div class="w-2 h-2 rounded-full bg-pink-500 transition-all duration-300"></div>
+                <div class="w-2 h-2 rounded-full bg-white/20 transition-all duration-300"></div>
+                <div class="w-2 h-2 rounded-full bg-white/20 transition-all duration-300"></div>
+                <div class="w-2 h-2 rounded-full bg-white/20 transition-all duration-300"></div>
+                <div class="w-2 h-2 rounded-full bg-white/20 transition-all duration-300"></div>
+            </div>
+            <button onclick="navPage(1)" class="p-4 rounded-full glass-card hover:bg-white/10 transition">→</button>
+        </div>
+    </div>
+
+    <script>
+        const cursor = document.getElementById('cursor');
+        let currentScene = 0;
+        const totalScenes = 5;
+        let wishesStored = [];
+        let lockInterval;
+
+        const fwCanvas = document.getElementById('fireworks-canvas');
+        const fwCtx = fwCanvas.getContext('2d');
+        let fwParticles = [];
+        let cinematicRocket = null;
+        let cinematicFireworkActive = false;
+
+        function resizeFwCanvas() {
+            fwCanvas.width = window.innerWidth;
+            fwCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeFwCanvas);
+        resizeFwCanvas();
+
+        // --- STEP 1: LOCK TIMER & TIME CHECK ---
+        const midnight2026 = new Date("Jan 1, 2026 00:00:00").getTime();
+        // TESTING LOCK UNLOCK TIME: 19:05 (7:05 PM) Dec 31, 2025
+        const testUnlockTime = new Date("Jan 1, 2026 00:00:00").getTime();
+        
+        function initLock() {
+            const updateLockUI = () => {
+                const now = new Date().getTime();
+                const diff = testUnlockTime - now;
+
+                if (diff <= 0) {
+                    if (lockInterval) clearInterval(lockInterval);
+                    startCinematicTransition();
+                    return;
+                }
+
+                const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+                const lockHoursEl = document.getElementById('lock-hours');
+                const lockMinsEl = document.getElementById('lock-mins');
+                const lockSecsEl = document.getElementById('lock-secs');
+
+                if (lockHoursEl) lockHoursEl.innerText = h.toString().padStart(2, '0');
+                if (lockMinsEl) lockMinsEl.innerText = m.toString().padStart(2, '0');
+                if (lockSecsEl) lockSecsEl.innerText = s.toString().padStart(2, '0');
+            };
+
+            const now = new Date().getTime();
+            if (now >= testUnlockTime) {
+                document.getElementById('lock-overlay').style.display = 'none';
+                showGoldenLink();
+            } else {
+                updateLockUI();
+                lockInterval = setInterval(updateLockUI, 1000);
+            }
+        }
+        initLock();
+
+        function startCinematicTransition() {
+            // FIX: target specific lock-title ID so Scene 0's Magic of Us isn't hidden
+            gsap.to(['#lock-timer-container', '#lock-title', '#lock-caption'], { 
+                opacity: 0, 
+                duration: 1, 
+                onComplete: () => {
+                    document.getElementById('lock-overlay').style.background = 'transparent';
+                    launchCinematicRocket();
+                }
+            });
+        }
+
+        function launchCinematicRocket() {
+            cinematicFireworkActive = true;
+            cinematicRocket = {
+                x: fwCanvas.width / 2,
+                y: fwCanvas.height + 20,
+                targetY: fwCanvas.height / 2 - 80,
+                speed: 3.2,
+                trail: []
+            };
+            requestAnimationFrame(animateCinematicFirework);
+        }
+
+        function createMagicBurst(x, y) {
+            for (let t = 0; t < Math.PI * 2; t += 0.08) {
+                const vx = 16 * Math.pow(Math.sin(t), 3);
+                const vy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+                
+                fwParticles.push({
+                    x: x, y: y,
+                    vx: vx * 0.7,
+                    vy: vy * 0.7,
+                    alpha: 1,
+                    decay: 0.003,
+                    color: '#ff2d75',
+                    twinkle: true
+                });
+            }
+
+            const colors = ['#00f2ff', '#ffd700', '#ffffff', '#a855f7'];
+            for(let j=0; j<5; j++) {
+                const offsetX = (Math.random() - 0.5) * 450;
+                const offsetY = (Math.random() - 0.5) * 450;
+                const burstColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                for(let i=0; i<120; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 7 + 1;
+                    fwParticles.push({
+                        x: x + offsetX, y: y + offsetY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: Math.random() * 0.006 + 0.002,
+                        color: burstColor,
+                        twinkle: Math.random() > 0.6
+                    });
+                }
+            }
+            
+            setTimeout(showGoldenLink, 3500);
+        }
+
+        function animateCinematicFirework() {
+            fwCtx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            fwCtx.fillRect(0, 0, fwCanvas.width, fwCanvas.height);
+
+            if (cinematicRocket) {
+                cinematicRocket.trail.push({x: cinematicRocket.x, y: cinematicRocket.y, alpha: 1});
+                if (cinematicRocket.trail.length > 30) cinematicRocket.trail.shift();
+
+                fwCtx.save();
+                cinematicRocket.trail.forEach((t) => {
+                    t.alpha -= 0.03;
+                    fwCtx.globalAlpha = Math.max(0, t.alpha);
+                    fwCtx.beginPath();
+                    fwCtx.arc(t.x, t.y, 2, 0, Math.PI * 2);
+                    fwCtx.fillStyle = '#ffd700';
+                    fwCtx.fill();
+                });
+                fwCtx.restore();
+
+                fwCtx.beginPath();
+                fwCtx.arc(cinematicRocket.x, cinematicRocket.y, 4, 0, Math.PI * 2);
+                fwCtx.fillStyle = '#fff';
+                fwCtx.shadowBlur = 30;
+                fwCtx.shadowColor = '#ffd700';
+                fwCtx.fill();
+                fwCtx.shadowBlur = 0;
+
+                cinematicRocket.y -= cinematicRocket.speed;
+                if (cinematicRocket.y <= cinematicRocket.targetY) {
+                    createMagicBurst(cinematicRocket.x, cinematicRocket.y);
+                    cinematicRocket = null;
+                }
+            }
+
+            fwCtx.save();
+            fwCtx.globalCompositeOperation = 'lighter';
+            for (let i = fwParticles.length - 1; i >= 0; i--) {
+                const p = fwParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.03;
+                p.vx *= 0.985;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    fwParticles.splice(i, 1);
+                    continue;
+                }
+
+                const displayAlpha = p.twinkle && Math.random() > 0.5 ? p.alpha * 0.3 : p.alpha;
+                fwCtx.globalAlpha = displayAlpha;
+                fwCtx.beginPath();
+                fwCtx.arc(p.x, p.y, p.twinkle ? 2.5 : 1.4, 0, Math.PI * 2);
+                fwCtx.fillStyle = p.color;
+                fwCtx.fill();
+            }
+            fwCtx.restore();
+
+            if (cinematicFireworkActive) requestAnimationFrame(animateCinematicFirework);
+        }
+
+        function showGoldenLink() {
+            const entry = document.getElementById('entry-screen');
+            if (entry.style.display === 'flex') return;
+            
+            gsap.to("#lock-overlay", { opacity: 0, duration: 1, onComplete: () => {
+                document.getElementById('lock-overlay').classList.add('hidden');
+                entry.style.display = 'flex';
+                gsap.fromTo(entry, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 2, ease: "power2.out" });
+            }});
+        }
+
+        function enterOurWorld(e) {
+            e.preventDefault();
+            cinematicFireworkActive = false;
+            gsap.to("#entry-screen", { opacity: 0, scale: 1.1, duration: 1.5, onComplete: () => {
+                document.getElementById('entry-screen').classList.add('hidden');
+                const main = document.getElementById('main-wrapper');
+                main.classList.remove('pointer-events-none', 'opacity-0');
+                document.body.style.background = "radial-gradient(circle at center, #2d1b36 0%, #1a0b2e 100%)";
+                gsap.fromTo(main, { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 1.5 });
+                createStars();
+                resizeTreeCanvas();
+                drawMagicalTree();
+                initCountdown2026();
+                startAmbientFireworks();
+            }});
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.1 });
+        });
+
+        function createStars() {
+            const container = document.getElementById('stars-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 150; i++) {
+                const star = document.createElement('div');
+                star.style.cssText = `position:absolute; left:${Math.random()*100}%; top:${Math.random()*100}%; width:1px; height:1px; background:#fff; border-radius:50%; opacity:${Math.random()};`;
+                container.appendChild(star);
+            }
+        }
+
+        const treeCanvas = document.getElementById('tree-canvas');
+        const treeCtx = treeCanvas.getContext('2d');
+        let treeRotation = 0;
+        const lightColors = ['#ff2d75', '#ffd700', '#00f2ff', '#ffffff', '#ff4d4d'];
+
+        function resizeTreeCanvas() {
+            treeCanvas.width = 400;
+            treeCanvas.height = 500;
+        }
+
+        function drawMagicalTree() {
+            if(document.getElementById('main-wrapper').classList.contains('opacity-0')) return;
+            treeCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
+            const centerX = treeCanvas.width / 2;
+            const treeHeight = treeCanvas.height * 0.7;
+            const topY = treeCanvas.height * 0.15; 
+            const maxRadius = 130;
+            treeRotation += 0.012;
+            
+            for (let s = 0; s < 8; s++) {
+                treeCtx.beginPath();
+                const spiralOffset = (s * Math.PI * 2) / 8;
+                for (let i = 0; i < 250; i++) {
+                    const progress = i / 250; 
+                    const angle = i * 0.18 + treeRotation + spiralOffset;
+                    const radius = progress * maxRadius;
+                    const y = topY + (progress * treeHeight);
+                    const x = centerX + Math.cos(angle) * radius;
+                    if (i === 0) treeCtx.moveTo(x, y); else treeCtx.lineTo(x, y);
+                    if (i % 8 === 0) {
+                        const opacity = 0.3 + (Math.sin(angle + treeRotation) + 1) * 0.3;
+                        treeCtx.save();
+                        treeCtx.fillStyle = '#22c55e';
+                        treeCtx.globalAlpha = opacity;
+                        treeCtx.shadowBlur = 10;
+                        treeCtx.shadowColor = '#22c55e';
+                        treeCtx.beginPath(); treeCtx.arc(x, y, 1.4, 0, Math.PI * 2); treeCtx.fill();
+                        treeCtx.restore();
+                    }
+                    if (i % 22 === 0) {
+                        const colorIndex = (Math.floor(i / 22) + s) % lightColors.length;
+                        treeCtx.save();
+                        treeCtx.fillStyle = lightColors[colorIndex];
+                        treeCtx.globalAlpha = 0.5;
+                        treeCtx.shadowBlur = 15;
+                        treeCtx.shadowColor = lightColors[colorIndex];
+                        treeCtx.beginPath(); treeCtx.arc(x, y, 2.0, 0, Math.PI * 2); treeCtx.fill();
+                        treeCtx.restore();
+                    }
+                }
+                treeCtx.strokeStyle = 'rgba(34, 197, 94, 0.4)'; 
+                treeCtx.lineWidth = 0.8;
+                treeCtx.stroke();
+            }
+            const starY = topY - 10;
+            treeCtx.save();
+            treeCtx.translate(centerX, starY);
+            treeCtx.rotate(Math.sin(treeRotation) * 0.1);
+            treeCtx.scale(1 + Math.sin(treeRotation * 2) * 0.1, 1 + Math.sin(treeRotation * 2) * 0.1);
+            treeCtx.fillStyle = '#ffd700';
+            treeCtx.shadowBlur = 25;
+            treeCtx.shadowColor = '#ffd700';
+            treeCtx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                treeCtx.rotate(Math.PI / 5);
+                treeCtx.lineTo(0, 0 - 20);
+                treeCtx.rotate(Math.PI / 5);
+                treeCtx.lineTo(0, 0 - 8);
+            }
+            treeCtx.fill();
+            treeCtx.restore();
+            requestAnimationFrame(drawMagicalTree);
+        }
+
+        const garden = document.getElementById('garden-container');
+        garden.addEventListener('click', (e) => {
+            if(currentScene !== 2) return;
+            const x = e.clientX; const y = e.clientY;
+            createTulip(x, y);
+        });
+
+        function createTulip(x, y) {
+            const tulip = document.createElement('div');
+            tulip.className = 'growing-tulip';
+            tulip.style.left = (x - 20) + 'px';
+            tulip.style.top = (y - 40) + 'px';
+            const size = Math.random() * 20 + 40;
+            const rotation = (Math.random() - 0.5) * 20;
+            tulip.innerHTML = `<svg width="${size}" height="${size * 1.5}" viewBox="0 0 40 60"><path d="M20 60 V35" stroke="#22c55e" stroke-width="2" /><path d="M20 35 C10 35 5 25 5 15 C5 5 15 0 20 10 C25 0 35 5 35 15 C35 25 30 35 20 35 Z" fill="#ff2d75" /><path d="M20 35 C15 30 15 20 20 15 C25 20 25 30 20 35" fill="#ff85a2" opacity="0.6" /></svg>`;
+            garden.appendChild(tulip);
+            gsap.fromTo(tulip, { scale: 0, rotation: rotation }, { scale: 1, duration: 1.5, ease: "back.out(1.7)" });
+        }
+
+        function addWish() {
+            const val = document.getElementById('wish-input').value; if(!val) return;
+            wishesStored.push(val);
+            const b = document.createElement('div'); b.className = 'wish-bubble';
+            b.innerText = val; b.style.left = (Math.random()*120+40)+'px'; b.style.bottom = '-20px';
+            document.getElementById('wish-jar').appendChild(b);
+            gsap.to(b, { bottom: Math.random()*150+50, duration: 4, ease: "power1.out", onComplete: () => {
+                gsap.to(b, { y: "-=10", duration: 2+Math.random()*2, repeat: -1, yoyo: true, ease: "sine.inOut" });
+            }});
+            document.getElementById('wish-input').value = '';
+            if (wishesStored.length >= 3) {
+                const waBtn = document.getElementById('whatsapp-unlock');
+                waBtn.style.display = 'flex';
+                gsap.to(waBtn, { opacity: 1, y: -5, duration: 0.8 });
+            }
+        }
+
+        function sendWishesToWhatsapp() {
+            const message = "My 2026 Wishes for Us:\n\n" + wishesStored.map((w, i) => `${i+1}. ${w}`).join('\n');
+            const url = `https://wa.me/+919313670508?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
+        }
+
+        function changeScene(index) {
+            const scenes = document.querySelectorAll('.scene');
+            const dots = document.querySelectorAll('#scene-dots div');
+            gsap.to(scenes[currentScene], { opacity: 0, y: -20, duration: 0.5, onComplete: () => {
+                scenes[currentScene].classList.remove('active');
+                currentScene = index;
+                scenes[currentScene].classList.add('active');
+                gsap.fromTo(scenes[currentScene], { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.8 });
+                dots.forEach((dot, i) => dot.className = i === index ? "w-2 h-2 rounded-full bg-pink-500 transition-all duration-300" : "w-2 h-2 rounded-full bg-white/20 transition-all duration-300");
+            }});
+        }
+        function navPage(dir) { changeScene((currentScene + dir + 5) % 5); }
+
+        function initCountdown2026() {
+            setInterval(() => {
+                const now = new Date().getTime();
+                const d = midnight2026 - now;
+                if(d > 0) {
+                    const daysEl = document.getElementById('days');
+                    const hoursEl = document.getElementById('hours');
+                    const minsEl = document.getElementById('mins');
+                    const secsEl = document.getElementById('secs');
+                    if (daysEl) daysEl.innerText = Math.floor(d / 864e5).toString().padStart(2, '0');
+                    if (hoursEl) hoursEl.innerText = Math.floor((d % 864e5) / 36e5).toString().padStart(2, '0');
+                    if (minsEl) minsEl.innerText = Math.floor((d % 36e5) / 6e4).toString().padStart(2, '0');
+                    if (secsEl) secsEl.innerText = Math.floor((d % 6e4) / 1000).toString().padStart(2, '0');
+                }
+            }, 1000);
+        }
+
+        function startAmbientFireworks() {
+            setInterval(() => {
+                if (currentScene === 3) {
+                    const x = Math.random() * fwCanvas.width;
+                    const y = Math.random() * fwCanvas.height * 0.5;
+                    const colors = ['#ff2d75', '#ffd700', '#00f2ff'];
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    for(let i=0; i<30; i++) {
+                        const angle = Math.random() * Math.PI * 2;
+                        const speed = Math.random() * 4 + 1;
+                        fwParticles.push({
+                            x: x, y: y,
+                            vx: Math.cos(angle) * speed,
+                            vy: Math.sin(angle) * speed,
+                            alpha: 1,
+                            decay: 0.02,
+                            color: color,
+                            twinkle: Math.random() > 0.5
+                        });
+                    }
+                }
+            }, 2000);
+            
+            const mainFwLoop = () => {
+                if (!cinematicFireworkActive && document.getElementById('main-wrapper').style.opacity !== "0") {
+                    fwCtx.clearRect(0,0,fwCanvas.width, fwCanvas.height);
+                    fwCtx.save();
+                    for (let i = fwParticles.length - 1; i >= 0; i--) {
+                        const p = fwParticles[i];
+                        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.alpha -= p.decay;
+                        if (p.alpha <= 0) { fwParticles.splice(i, 1); continue; }
+                        const alpha = p.twinkle && Math.random() > 0.5 ? p.alpha * 0.5 : p.alpha;
+                        fwCtx.globalAlpha = alpha;
+                        fwCtx.fillStyle = p.color;
+                        fwCtx.beginPath(); fwCtx.arc(p.x, p.y, 1, 0, 7); fwCtx.fill();
+                    }
+                    fwCtx.restore();
+                }
+                requestAnimationFrame(mainFwLoop);
+            };
+            mainFwLoop();
+        }
+    </script>
+</body>
+</html>
